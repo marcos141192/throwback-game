@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sooner or Later</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0b10;
+    --fg: #f5f5f7;
+    --muted: #a1a1aa;
+    --card: #16161f;
+    --card-2: #1d1d29;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #2dd4bf;
+    --accent-ink: #042f2a;
+    --ok: #22c55e;
+    --ko: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: radial-gradient(ellipse at top, #0e2a2a, var(--bg) 55%) no-repeat, var(--bg);
+    color: var(--fg); font-family: Inter, system-ui, sans-serif; min-height: 100vh;
+  }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  a { color: inherit; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 16px; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .back-link {
+    color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px;
+    padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+  }
+  .back-link:hover { color: var(--fg); border-color: rgba(255,255,255,.3); }
+  .brand { font-family: "Archivo Black", Inter, sans-serif; font-size: 18px; }
+  .brand span { color: var(--accent); }
+
+  .btn {
+    border: 0; border-radius: 999px; padding: 14px 28px; font-weight: 800; font-size: 16px;
+    background: var(--accent); color: var(--accent-ink); text-decoration: none; display: inline-block; text-align: center;
+    transition: transform .15s, filter .15s;
+  }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .btn.ghost { background: rgba(255,255,255,.08); color: var(--fg); border: 1px solid var(--border); }
+  .btn:disabled { opacity: .5; cursor: wait; transform: none; }
+
+  /* ---------- Start screen ---------- */
+  #start { text-align: center; padding: 40px 0 24px; }
+  .logo { font-family: "Archivo Black", Inter, sans-serif; font-size: clamp(44px, 9vw, 96px); line-height: .95; margin: 0 0 16px; letter-spacing: -.02em; }
+  .logo span { color: var(--accent); }
+  .lede { color: var(--muted); max-width: 560px; margin: 0 auto 32px; font-size: 17px; line-height: 1.55; }
+  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; max-width: 900px; margin: 0 auto; text-align: left; }
+  .mode {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .mode h2 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+  .mode p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; flex: 1; }
+  .mode .status { color: var(--fg); font-weight: 600; }
+  .mode .btn { width: 100%; }
+  .mode .practice { background: none; border: 0; color: var(--muted); font-size: 14px; text-decoration: underline; padding: 4px; }
+  .mode .practice:hover { color: var(--fg); }
+  #start-error { color: var(--ko); margin-top: 20px; min-height: 1em; }
+  #start-error.loading { color: var(--muted); }
+  .new { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 3px 8px; }
+
+  /* Listen mode player */
+  .eq { width: 100%; aspect-ratio: 16 / 9; display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 24px;
+        background: linear-gradient(135deg, #0f3b38, #101826); }
+  .eq i { width: 12%; max-width: 18px; height: 20%; border-radius: 4px; background: var(--accent); opacity: .85; }
+  .eq.on i { animation: eq 1s ease-in-out infinite; }
+  .eq.on i:nth-child(2) { animation-delay: -.2s; } .eq.on i:nth-child(3) { animation-delay: -.5s; }
+  .eq.on i:nth-child(4) { animation-delay: -.7s; } .eq.on i:nth-child(5) { animation-delay: -.35s; }
+  @keyframes eq { 0%, 100% { height: 20%; } 50% { height: 85%; } }
+  .player { display: flex; align-items: center; gap: 14px; }
+  .play-btn { width: 52px; height: 52px; flex: none; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink);
+              display: flex; align-items: center; justify-content: center; }
+  .play-btn svg { width: 24px; height: 24px; }
+  .player-main { flex: 1; min-width: 0; }
+  .player-main .title { margin-bottom: 8px; }
+  .progress { height: 6px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .vol { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .vol input { flex: 1; accent-color: var(--accent); }
+
+  /* ---------- Game layout ---------- */
+  #game { display: none; grid-template-columns: 340px 1fr; gap: 28px; align-items: start; margin-top: 12px; }
+  body.playing #game { display: grid; }
+  body.playing #start { display: none; }
+  #game > div { min-width: 0; } /* lets the timeline scroll sideways inside its grid column */
+  .side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+  .panel-label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; }
+
+  .dots { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dots i { width: 22px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.14); }
+  .dots i.ok { background: var(--ok); }
+  .dots i.ko { background: var(--ko); }
+  .dots i.now { background: var(--accent); }
+
+  /* Card art */
+  .art { flex: none; border-radius: 10px; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; }
+  .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .monogram {
+    font-family: "Archivo Black", Inter, sans-serif; color: rgba(255,255,255,.92);
+    background: linear-gradient(135deg, hsl(var(--h) 55% 38%), hsl(calc(var(--h) + 40) 60% 22%));
+  }
+
+  /* Card being placed */
+  .now-card { display: flex; flex-direction: column; gap: 14px; animation: pop .35s ease; }
+  .now-card .art { width: 100%; aspect-ratio: 16 / 9; }
+  .now-card .monogram { font-size: 64px; }
+  .now-card .title { font-size: 22px; font-weight: 800; line-height: 1.2; }
+  .now-card .sub { color: var(--muted); margin-top: 4px; }
+  .now-card .year-q {
+    font-family: "Archivo Black", Inter, sans-serif; font-size: 28px; letter-spacing: .18em; color: var(--accent);
+  }
+  .hint { color: var(--muted); font-size: 14px; margin: 0; line-height: 1.5; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+  .listen-body { display: flex; flex-direction: column; gap: 10px; }
+
+  /* ---------- Drag and drop ---------- */
+  .now-card.draggable { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .now-card.draggable .art { transition: box-shadow .15s, transform .15s; }
+  .now-card.draggable:hover .art { box-shadow: 0 0 0 2px var(--accent); }
+  .now-card.lifted { opacity: .35; }
+  body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
+  .drag-ghost {
+    position: fixed; left: 0; top: 0; z-index: 50; width: 180px; pointer-events: none;
+    display: flex; flex-direction: column; gap: 8px; padding: 10px;
+    background: var(--card-2); border: 2px solid var(--accent); border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  }
+  .drag-ghost .art { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; }
+  .drag-ghost .eq { padding: 12px; gap: 5px; }
+  .drag-ghost .monogram { font-size: 34px; }
+  .drag-ghost .title { font-weight: 800; font-size: 14px; line-height: 1.25; }
+  /* The gap that opens in the timeline under the dragged card */
+  .tplaceholder {
+    flex: none; height: 0; overflow: hidden; border-radius: 14px; border: 2px dashed transparent;
+    background: rgba(45, 212, 191, .08); color: var(--accent); font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; white-space: nowrap;
+    transition: height .18s ease, width .18s ease, flex-basis .18s ease, min-width .18s ease, margin .18s ease, border-color .18s ease;
+  }
+  .tplaceholder.open { height: 72px; margin: 8px 0; border-color: var(--accent); }
+  /* The "+" / label of the gap being dropped into shrinks away; the drop gap takes its place. */
+  .slot { transition: height .18s ease, width .18s ease, opacity .15s ease; }
+  .slot.collapsed { height: 0; opacity: 0; overflow: hidden; pointer-events: none; }
+
+  /* End panel */
+  .final { font-family: "Archivo Black", Inter, sans-serif; font-size: 64px; line-height: 1; }
+  .final small { font-size: .35em; color: var(--muted); }
+  .verdict { color: var(--muted); margin: 8px 0 16px; }
+  .emoji { font-size: 22px; letter-spacing: 2px; margin-bottom: 18px; }
+  .end-actions { display: flex; flex-direction: column; gap: 10px; }
+
+  /* ---------- Timeline ---------- */
+  .timeline { display: flex; flex-direction: column; gap: 0; padding-bottom: 40px; }
+  .edge { font-size: 12px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); text-align: center; padding: 6px 0; }
+
+  .slot {
+    position: relative; width: 100%; height: 30px; border: 0; background: none; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .slot::before { /* the timeline spine */
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.12); transform: translateX(-50%);
+  }
+  .slot-label, .slot-plus {
+    position: relative; font-size: 13px; font-weight: 600; color: var(--muted);
+    border: 1.5px dashed rgba(255,255,255,.18); background: var(--bg); border-radius: 999px; padding: 3px 14px;
+    transition: all .15s;
+  }
+  .slot:hover .slot-label, .slot:focus-visible .slot-label {
+    color: var(--accent-ink); background: var(--accent); border: 1.5px solid var(--accent); padding: 5px 18px;
+  }
+  .slot-plus { display: none; }
+  .slot:focus-visible { outline: none; }
+  .slot.static { height: 18px; cursor: default; }
+  .edge .h, .slot-hint { display: none; }
+
+  .tcard {
+    display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--border);
+    border-left: 4px solid var(--border); border-radius: 14px; padding: 10px 14px 10px 10px;
+  }
+  .tcard .art { width: 96px; aspect-ratio: 16 / 9; border-radius: 8px; }
+  .tcard .monogram { font-size: 22px; }
+  .tcard .meta { flex: 1; min-width: 0; }
+  .tcard .title { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard .sub { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .tcard .year { font-family: "Archivo Black", Inter, sans-serif; font-size: 24px; }
+  .tcard.anchor { border-left-color: var(--accent); background: var(--card-2); }
+  .tcard.ok { border-left-color: var(--ok); }
+  .tcard.ko { border-left-color: var(--ko); }
+  .tcard.ok .year { color: var(--ok); }
+  .tcard.ko .year { color: var(--ko); }
+  .tcard.fresh { animation: land .6s ease; }
+  @keyframes land {
+    0% { opacity: 0; transform: scale(.94); }
+    60% { opacity: 1; transform: scale(1.02); }
+  }
+
+  /* ---------- Movie cards: poster fills the card, title + year on a see-through strip ---------- */
+  .tcard.movie, .mcard { position: relative; overflow: hidden; padding: 0; background: #000; cursor: zoom-in; }
+  .tcard.movie { display: block; height: 120px; border: 2px solid var(--border); border-radius: 14px; }
+  .tcard.movie.anchor { border-color: var(--accent); }
+  .tcard.movie.ok { border-color: var(--ok); }
+  .tcard.movie.ko { border-color: var(--ko); }
+  .mcard { flex: none; aspect-ratio: 2 / 3; border-radius: 12px; border: 2px solid var(--border); }
+  .poster-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 44px; }
+  img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; transition: transform .3s ease; }
+  .tcard.movie:hover img.poster, .mcard:hover img.poster { transform: scale(1.05); }
+  .tcard.movie:focus-visible, .mcard:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .caption {
+    position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; background: rgba(8, 8, 12, .62); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: #fff;
+  }
+  .caption .title {
+    font-weight: 800; font-size: 14px; line-height: 1.2; min-width: 0; overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .caption .year { flex: none; font-family: "Archivo Black", Inter, sans-serif; font-size: 20px; line-height: 1.1; }
+  .tcard.movie.anchor .caption .year { color: var(--accent); }
+  .tcard.movie.ok .caption .year { color: #4ade80; }
+  .tcard.movie.ko .caption .year { color: #f87171; }
+  .mcard .caption .year { color: var(--accent); letter-spacing: .08em; }
+
+  /* The movie card you're placing */
+  .movie-now { flex-direction: row; align-items: center; gap: 20px; }
+  .movie-now .mcard { width: 150px; }
+  .movie-now .mcard:hover { border-color: var(--accent); }
+  .now-hint { margin: 0; }
+  .drag-ghost.ghost-movie { width: 130px; padding: 0; border-width: 2px; }
+  .drag-ghost .mcard { width: 100%; border: 0; border-radius: 12px; }
+  .drag-ghost .mcard .caption .title { font-size: 12px; }
+
+  /* Bigger poster preview */
+  #poster-dialog {
+    padding: 0; border: 0; background: transparent; color: var(--fg); overflow: visible;
+    width: fit-content; max-width: min(560px, 92vw);
+  }
+  #poster-dialog[open] { animation: pop .25s ease; }
+  #poster-dialog::backdrop { background: rgba(0, 0, 0, .78); backdrop-filter: blur(4px); }
+  .dlg-poster img {
+    display: block; max-width: 100%; max-height: 74vh; width: auto; height: auto; margin: 0 auto;
+    border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.6); background: #000;
+  }
+  .dlg-fallback { width: min(320px, 70vw); aspect-ratio: 2 / 3; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 96px; }
+  .dlg-missing { color: var(--muted); text-align: center; margin: 10px 0 0; }
+  .dlg-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 14px; font-weight: 800; font-size: 20px; }
+  #dlg-year { font-family: "Archivo Black", Inter, sans-serif; color: var(--accent); flex: none; }
+  .dlg-credit { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .dlg-credit a { color: inherit; }
+  .dlg-close {
+    position: absolute; top: -16px; right: -16px; width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: #fff; color: #111; font-size: 24px; font-weight: 800; line-height: 1; box-shadow: 0 6px 20px rgba(0,0,0,.4);
+  }
+  .credits { color: var(--muted); font-size: 12px; margin: 28px auto 0; max-width: 640px; line-height: 1.5; opacity: .8; }
+
+  /* ---------- Desktop: card to place on top, horizontal timeline below, all centred ---------- */
+  @media (min-width: 821px) {
+    .wrap { min-height: 100vh; display: flex; flex-direction: column; }
+    body.playing .wrap { max-width: none; } /* the timeline uses the full window width */
+    body.playing #game { display: flex; }
+    #game { flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 22px; margin-top: 0; padding-bottom: 16px; }
+    #game > div { width: 100%; }
+    .side { position: static; width: min(760px, 100%); }
+    .now-card { flex-direction: row; align-items: center; gap: 22px; }
+    .now-card .art { width: 240px; }
+    .now-card .monogram { font-size: 56px; }
+    .listen-body { flex: 1; }
+    .end-actions { flex-direction: row; flex-wrap: wrap; }
+    .end-actions .btn { flex: 1 1 150px; padding: 12px 18px; font-size: 15px; }
+
+    .timeline {
+      flex-direction: row; align-items: stretch; overflow-x: auto; padding: 6px 4px 16px;
+      scrollbar-color: rgba(255,255,255,.2) transparent;
+    }
+    /* The cards shrink to fit the window, so a full deck is visible without scrolling.
+       Below ~1,100px wide they'd get too small, so it scrolls instead (fallback only).
+       Auto margins centre the cards when they fit, and still scroll from the start when they don't. */
+    .timeline > :first-child { margin-left: auto; }
+    .timeline > :last-child { margin-right: auto; }
+    .edge { display: flex; align-items: center; justify-content: center; padding: 0 4px; white-space: nowrap; flex: none; font-size: 11px; writing-mode: vertical-rl; }
+    .timeline > .edge:first-child { transform: rotate(180deg); }
+    .edge .v { display: none; }
+    .edge .h { display: inline; }
+
+    .slot { width: 32px; height: auto; flex: none; }
+    .slot::before { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 2px; transform: translateY(-50%); }
+    .slot-label { display: none; }
+    .slot-plus {
+      display: flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; padding: 0; font-size: 17px; font-weight: 800; line-height: 1;
+    }
+    .slot:hover .slot-plus, .slot:focus-visible .slot-plus {
+      color: var(--accent-ink); background: var(--accent); border: 1.5px solid var(--accent); transform: scale(1.25);
+    }
+    .slot.static { width: 12px; }
+
+    .tcard {
+      flex: 0 1 168px; width: auto; min-width: 84px; container-type: inline-size;
+      flex-direction: column; align-items: stretch; gap: 6px; padding: 8px;
+      border-left-width: 1px; border-left-color: var(--border); border-top: 4px solid var(--border);
+    }
+    .tcard .art { width: 100%; }
+    /* Text scales with the card's width (cqi = 1% of the card's width). */
+    .tcard .monogram { font-size: clamp(18px, 20cqi, 30px); }
+    .tcard .tag { font-size: clamp(9px, 6.5cqi, 11px); }
+    .tcard .title {
+      white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25;
+      font-size: clamp(11px, 9.5cqi, 16px);
+    }
+    .tcard .sub { font-size: clamp(10px, 8.5cqi, 14px); }
+    .tcard .year { margin-top: auto; font-size: clamp(15px, 15.5cqi, 26px); }
+    .tcard.anchor { border-left-color: var(--border); border-top-color: var(--accent); }
+    .tcard.ok { border-left-color: var(--border); border-top-color: var(--ok); }
+    .tcard.ko { border-left-color: var(--border); border-top-color: var(--ko); }
+
+    .slot-hint { display: block; text-align: center; color: var(--muted); font-size: 14px; min-height: 1.4em; margin: 4px 0 0; }
+    .slot-hint b { color: var(--accent); }
+
+    .tplaceholder { height: auto; width: auto; flex: 0 1 0px; min-width: 0; }
+    .tplaceholder.open { height: auto; flex-basis: 168px; min-width: 84px; margin: 0 10px; }
+    .slot.collapsed { width: 0; height: auto; }
+
+    .tcard.movie { height: auto; aspect-ratio: 2 / 3; padding: 0; border-width: 2px; }
+    .tcard.movie .poster-fallback { font-size: clamp(22px, 26cqi, 44px); }
+    .tcard.movie .caption { padding: clamp(4px, 4cqi, 7px) clamp(5px, 6cqi, 10px); gap: 4px; }
+    .tcard.movie .caption .title { font-size: clamp(10px, 8.5cqi, 14px); }
+    .tcard.movie .caption .year { font-size: clamp(13px, 12.5cqi, 20px); }
+    .movie-now .mcard { width: 170px; }
+    .now-hint { font-size: 15px; max-width: 360px; }
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0;
+    background: #fff; color: #111; font-weight: 700; padding: 12px 20px; border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4); transition: opacity .25s, transform .25s; pointer-events: none;
+    max-width: calc(100% - 32px); text-align: center; z-index: 10;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.ok { background: var(--ok); color: #03230f; }
+  #toast.ko { background: var(--ko); color: #fff; }
+
+  @media (max-width: 820px) {
+    #game { grid-template-columns: 1fr; gap: 16px; }
+    .side { position: sticky; top: 0; z-index: 5; margin: 0 -16px; padding: 10px 16px; background: rgba(11,11,16,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+    .side .panel { padding: 14px; }
+    .now-card { flex-direction: row; align-items: center; gap: 12px; }
+    .now-card .art { width: 110px; flex: none; }
+    .now-card .monogram { font-size: 30px; }
+    .now-card .title { font-size: 17px; }
+    .now-card .year-q { font-size: 18px; }
+    .movie-now .mcard { width: 84px; }
+    .movie-now .mcard .caption { padding: 4px 6px; }
+    .movie-now .mcard .caption .title { font-size: 11px; }
+    .movie-now .mcard .caption .year { font-size: 12px; }
+    .movie-now .now-hint { display: block; font-size: 13px; }
+    .movie-now .now-hint br { display: none; }
+    .listen-card { flex-direction: column; align-items: stretch; gap: 10px; }
+    .listen-card .eq { display: none; }
+    .listen-card .year-q { display: none; }
+    .hint { display: none; }
+    .final { font-size: 44px; }
+    .end-actions { flex-direction: row; flex-wrap: wrap; }
+    .end-actions .btn { flex: 1 1 140px; padding: 12px 16px; font-size: 15px; }
+    .tcard .art { width: 72px; }
+    .tcard .year { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="./">← All games</a>
+    <div class="brand">Sooner <span>or</span> Later</div>
+  </div>
+
+  <!-- Start -->
+  <section id="start">
+    <h1 class="logo">Sooner<br><span>or</span> Later</h1>
+    <p class="lede">You start with one card and its year. Place eight more on the timeline, one at a time, in order of release — without seeing their years. In Listen mode you don't even see the song: you hear it.</p>
+    <div class="modes" id="modes"></div>
+    <div id="start-error" role="alert"></div>
+    <p class="credits">Movie data from Wikidata. Movie posters from TMDB and Wikimedia Commons. This product uses the TMDB API but is not endorsed or certified by TMDB. Song previews from Apple's iTunes Search API.</p>
+  </section>
+
+  <!-- Game -->
+  <section id="game">
+    <aside class="side">
+      <div class="panel" id="side-panel" aria-live="polite"></div>
+    </aside>
+    <div>
+      <div class="timeline" id="timeline"></div>
+      <p class="slot-hint" id="slot-hint" aria-hidden="true"></p>
+    </div>
+  </section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="poster-dialog" aria-label="Movie poster">
+  <button class="dlg-close" id="dlg-close" aria-label="Close">×</button>
+  <div class="dlg-poster" id="dlg-poster"></div>
+  <div class="dlg-caption"><span id="dlg-title"></span><span id="dlg-year"></span></div>
+  <div class="dlg-credit" id="dlg-credit"></div>
+</dialog>
+
+<script src="timeline.js"></script>
+</body>
+</html>

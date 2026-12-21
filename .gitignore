@@ -1,0 +1,16 @@
+# Local Claude app settings
+.claude/
+
+# Secrets (the TMDB key belongs in an environment variable, never in a file here)
+.env
+.env.*
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Node, in case the build scripts ever gain dependencies
+node_modules/

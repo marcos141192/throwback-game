@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Games</title>
+<meta name="claude:search" content="A hub of daily music and movie guessing games. Play Throwback, where you guess the release year of music videos, or Sooner or Later, where you place movies and songs on a timeline by release year. It also links to other daily puzzle sites and ticks off the games played today. Dark, colourful game cards.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0b10;
+    --fg: #f5f5f7;
+    --muted: #a1a1aa;
+    --card: #15151d;
+    --card-hover: #1c1c27;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #ff3d6e;
+    --green: #22c55e;
+    --music: #a78bfa;
+    --movies: #38bdf8;
+    --puzzles: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: radial-gradient(ellipse at top, #24102b, var(--bg) 60%) no-repeat, var(--bg);
+    color: var(--fg);
+    font-family: Inter, system-ui, sans-serif;
+    min-height: 100vh;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 16px 64px; }
+
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 36px; }
+  h1 {
+    font-family: "Archivo Black", Inter, sans-serif;
+    font-size: clamp(40px, 8vw, 72px); line-height: .95; margin: 0; letter-spacing: -0.02em;
+  }
+  h1 span { color: var(--accent); }
+  .date { color: var(--muted); margin: 10px 0 0; font-size: 16px; }
+  .progress { text-align: right; }
+  .progress-label { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+  .progress-label b { color: var(--fg); font-size: 20px; }
+  .bar { width: 200px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--green); border-radius: inherit; transition: width .4s ease; }
+
+  h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted);
+    margin: 40px 0 14px; display: flex; align-items: center; gap: 10px;
+  }
+  h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--muted)); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+
+  .card {
+    position: relative; display: flex; flex-direction: column; gap: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px; color: inherit; text-decoration: none; min-height: 150px;
+    transition: background .15s, border-color .15s, transform .15s;
+  }
+  .card:hover { background: var(--card-hover); border-color: rgba(255,255,255,.22); transform: translateY(-2px); }
+  .card:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .card .name { font-weight: 800; font-size: 19px; padding-right: 36px; color: inherit; text-decoration: none; outline: none; }
+  /* The name/play link stretches over the whole card so the card is one big click target. */
+  .card .go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  .card .desc { color: var(--muted); font-size: 14px; line-height: 1.5; flex: 1; }
+  .card .host { font-size: 12px; color: var(--muted); opacity: .75; display: flex; align-items: center; gap: 6px; }
+  .card .host svg { width: 12px; height: 12px; }
+
+  .check {
+    position: absolute; top: 16px; right: 16px; width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.18); background: transparent; color: transparent;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+    cursor: pointer; transition: background .2s, border-color .2s, color .2s;
+    z-index: 1; /* above the stretched link */
+  }
+  .check svg { width: 16px; height: 16px; }
+  .check:hover { border-color: rgba(255,255,255,.45); }
+  .card.played .check { background: var(--green); border-color: var(--green); color: #05210f; }
+  .card.played .name, .card.played .desc { opacity: .55; }
+
+  /* Featured local games. Each sets its own colour with --fa (and --fa-ink for button text). */
+  .featured-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .featured {
+    gap: 10px; padding: 26px; min-height: 0;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--fa) 24%, #15151d), #15131d 65%);
+    border-color: color-mix(in srgb, var(--fa) 35%, transparent);
+  }
+  .featured:hover {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--fa) 32%, #15151d), #18161f 65%);
+    border-color: color-mix(in srgb, var(--fa) 60%, transparent);
+  }
+  .featured .name { font-family: "Archivo Black", Inter, sans-serif; font-size: 30px; font-weight: 400; }
+  .featured .name span { color: var(--fa); }
+  .featured .desc { color: #d4d4d8; font-size: 15px; max-width: 520px; }
+  .featured .play {
+    background: var(--fa); color: var(--fa-ink, #fff); border-radius: 999px; padding: 12px 28px; margin-top: 6px;
+    font-weight: 800; box-shadow: 0 10px 30px color-mix(in srgb, var(--fa) 35%, transparent); white-space: nowrap;
+    text-decoration: none; outline: none; width: fit-content;
+  }
+  .featured .check { top: 14px; right: 14px; }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--fa); background: color-mix(in srgb, var(--fa) 14%, transparent); border-radius: 999px; padding: 4px 10px; width: fit-content;
+  }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+  @media (max-width: 560px) {
+    main { padding-top: 32px; }
+    .progress { text-align: left; }
+    .featured .play { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Daily <span>Games</span></h1>
+      <p class="date" id="today"></p>
+    </div>
+    <div class="progress">
+      <div class="progress-label"><b id="played-count">0</b> of <span id="total-count">0</span> played today</div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+  </header>
+
+  <div id="sections"></div>
+
+  <footer>
+    Tick a game off with its circle, or just open it. Ticks are saved in this browser only and reset every day.<br>
+    Throwback and Sooner or Later run here; the other games are run by their own sites and open in a new tab.
+  </footer>
+</main>
+
+<script>
+// ---------------------------------------------------------------------------
+// Game list. `local: true` games live in this project; the rest are external.
+// Local games also take `logo` (trusted HTML for the two-tone title),
+// `color` and `ink` (button text colour).
+// ---------------------------------------------------------------------------
+const GAMES = [
+  { id: "throwback", local: true, url: "throwback.html", category: "Play here",
+    name: "Throwback", logo: "Throw<span>back</span>", color: "#ff3d6e", ink: "#fff",
+    desc: "Five music videos play one after another. Guess the year each song came out, for up to 5000 points." },
+  { id: "sooner-or-later", local: true, url: "timeline.html", category: "Play here",
+    name: "Sooner or Later", logo: "Sooner <span>or</span> Later", color: "#2dd4bf", ink: "#042f2a",
+    desc: "Start with one card and its year, then place eight movies or songs on the timeline in release order. Or play Listen mode and place songs by ear." },
+
+  { id: "bandle", category: "Music", url: "https://bandle.app/menu",
+    name: "Bandle", desc: "Guess the song as it's revealed one instrument at a time." },
+  { id: "crosstune", category: "Music", url: "https://crosstune.io/",
+    name: "Crosstune", desc: "A music crossword." },
+  { id: "yeartobeat", category: "Music", url: "https://yeartobeat.com/",
+    name: "Year To Beat", desc: "Watch five music videos and guess the year each one was released." },
+
+  { id: "framed", category: "Movies", url: "https://framed.wtf/",
+    name: "Framed", desc: "Guess the movie from a handful of frames. Also has one-frame, title-shot and poster modes." },
+  { id: "movietimeliner", category: "Movies", url: "https://www.movietimeliner.com/",
+    name: "Movie Timeliner", desc: "Place each movie on a timeline by the year it came out." },
+  { id: "moviegrid", category: "Movies", url: "https://moviegrid.io/",
+    name: "MovieGrid", desc: "Fill a grid of movie clues, such as Oscar nominees or a given actor, with nine guesses." },
+
+  { id: "krillion", category: "Puzzles", url: "https://krillion.io/",
+    name: "Krillion", desc: "“The daily dive”, plus unlimited and themed puzzle packs." },
+];
+
+const CATEGORY_COLORS = { Music: "var(--music)", Movies: "var(--movies)", Puzzles: "var(--puzzles)" };
+
+// ---------------------------------------------------------------------------
+// "Played today" ticks — per browser, reset each day.
+// ---------------------------------------------------------------------------
+const STORE_KEY = "daily-games:played";
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+
+function loadPlayed() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (saved && saved.day === todayKey()) return new Set(saved.ids);
+  } catch {}
+  return new Set();
+}
+function savePlayed() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ day: todayKey(), ids: [...played] })); } catch {}
+}
+let played = loadPlayed();
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const EXT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
+
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const host = (url) => new URL(url).hostname.replace(/^www\./, "");
+
+function card(g) {
+  const ext = !g.local;
+  const attrs = ext ? ' target="_blank" rel="noopener noreferrer"' : "";
+  const checkBtn = `<button class="check" type="button" data-toggle="${g.id}" aria-label="Mark ${esc(g.name)} as played today">${CHECK_ICON}</button>`;
+
+  if (g.local) {
+    return `
+      <div class="card featured" data-id="${g.id}" style="--fa:${g.color}; --fa-ink:${g.ink}">
+        <span class="badge">Play here</span>
+        <div class="name">${g.logo ?? esc(g.name)}</div>
+        <div class="desc">${esc(g.desc)}</div>
+        <a class="play go" href="${g.url}" aria-label="Play ${esc(g.name)}">Play now</a>
+        ${checkBtn}
+      </div>`;
+  }
+  return `
+    <div class="card" data-id="${g.id}">
+      <a class="name go" href="${g.url}"${attrs}>${esc(g.name)}</a>
+      <div class="desc">${esc(g.desc)}</div>
+      <div class="host">${host(g.url)} ${EXT_ICON} <span class="sr-only">(opens in a new tab)</span></div>
+      ${checkBtn}
+    </div>`;
+}
+
+function render() {
+  const groups = new Map();
+  for (const g of GAMES) {
+    if (!groups.has(g.category)) groups.set(g.category, []);
+    groups.get(g.category).push(g);
+  }
+  document.getElementById("sections").innerHTML = [...groups].map(([cat, list]) => {
+    const local = list.every((g) => g.local);
+    return `
+      ${local ? "" : `<h2 style="--dot:${CATEGORY_COLORS[cat] || "var(--muted)"}">${esc(cat)}</h2>`}
+      <div class="grid${local ? " featured-grid" : ""}">${list.map(card).join("")}</div>`;
+  }).join("");
+  updateProgress();
+}
+
+function updateProgress() {
+  document.querySelectorAll(".card").forEach((el) => el.classList.toggle("played", played.has(el.dataset.id)));
+  const n = GAMES.filter((g) => played.has(g.id)).length;
+  document.getElementById("played-count").textContent = n;
+  document.getElementById("total-count").textContent = GAMES.length;
+  document.getElementById("bar").style.width = (100 * n / GAMES.length) + "%";
+}
+
+document.getElementById("sections").addEventListener("click", (e) => {
+  const toggle = e.target.closest("[data-toggle]");
+  if (toggle) {
+    // The circle ticks/unticks without opening the game.
+    e.preventDefault();
+    const id = toggle.dataset.toggle;
+    played.has(id) ? played.delete(id) : played.add(id);
+  } else {
+    const link = e.target.closest("a.go");
+    if (!link) return;
+    played.add(link.closest(".card").dataset.id); // opening a game counts as playing it
+  }
+  savePlayed();
+  updateProgress();
+});
+
+// A new day may start while the page stays open.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { played = loadPlayed(); updateProgress(); }
+});
+
+document.getElementById("today").textContent =
+  new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+render();
+</script>
+</body>
+</html>
